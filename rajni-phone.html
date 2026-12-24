@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>For Rajni ❤</title>
+  <style>
+* { box-sizing: border-box; margin: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+/* Pastel dream sky: pearl, pink, lavender, baby blue */
+body {
+  background:
+    radial-gradient(circle at 15% 20%, #ffd6e8 0, transparent 45%),
+    radial-gradient(circle at 85% 25%, #cfe6ff 0, transparent 45%),
+    radial-gradient(circle at 50% 95%, #dccbff 0, transparent 55%),
+    #fdf8fc;
+  font-family: "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+  color: #5b3a78;
+}
+
+#sky, #flock { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#flock { z-index: 3; overflow: hidden; }
+
+main {
+  position: relative; z-index: 2; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; gap: clamp(12px, 3vh, 28px);
+}
+
+/* ---------- Name ---------- */
+#name { width: min(96vw, 920px); max-height: 42vh; overflow: visible; }
+#name path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#name .halo { stroke: url(#wingShade); stroke-width: 24; opacity: .16; }
+#name .body { stroke: url(#wingShade); stroke-width: 10; }
+#name .shine { stroke: #fff; stroke-width: 2; opacity: .85; }
+#name.bloom { animation: bloom 2.6s ease-in-out; }
+
+@keyframes bloom {
+  50% { filter: drop-shadow(0 0 18px #ff9fd0) drop-shadow(0 0 34px #b69cff); transform: scale(1.035); }
+}
+
+/* ---------- Words and button ---------- */
+#message, #secret, #surprise {
+  opacity: 0; transform: translateY(14px);
+  transition: opacity 1.6s ease, transform 1.6s ease;
+}
+.show#message, .show#secret, .show#surprise { opacity: 1; transform: none; }
+#message { font-style: italic; font-size: clamp(1.15rem, 3.6vw, 1.8rem); max-width: 30ch; line-height: 1.5; }
+#secret { font-style: italic; font-size: clamp(1.25rem, 4vw, 2rem); color: #b83d80; min-height: 3em; max-width: 26ch; }
+
+#surprise {
+  visibility: hidden; font: inherit; font-size: 1.15rem; color: #fff; cursor: pointer;
+  padding: 13px 30px; border: 1px solid #fff; border-radius: 40px;
+  background: linear-gradient(110deg, #e8609f, #9b6bd9, #5f9be3);
+  box-shadow: 0 8px 28px rgba(155, 107, 217, .4);
+}
+#surprise.show { visibility: visible; }
+#surprise:active { transform: scale(.96); }
+#surprise:focus-visible { outline: 3px solid #5b3a78; outline-offset: 4px; }
+
+/* ---------- Butterflies ---------- */
+.butterfly { position: absolute; left: 0; top: 0; width: 46px; height: 40px; will-change: transform; transition: opacity 1s; }
+.butterfly svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px var(--c)); }
+.wing { transform-origin: 30px 26px; animation: flap var(--beat) ease-in-out infinite alternate; }
+.wing.right { animation-name: flapRight; }
+
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.28) skewY(9deg); } }
+@keyframes flapRight { from { transform: scaleX(-1); } to { transform: scaleX(-.28) skewY(9deg); } }
+
+@media (max-height: 520px) { #secret { min-height: 0; } main { gap: 8px; } }
+</style>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- The name: butterflies draw these strokes (script.js builds them) -->
+    <svg id="name" viewBox="20 10 700 200" role="img" aria-label="Rajni">
+      <defs>
+        <linearGradient id="wingShade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="360" y2="220" spreadMethod="reflect">
+          <stop offset="0" stop-color="#e4509a"/>
+          <stop offset=".5" stop-color="#9a62d8"/>
+          <stop offset="1" stop-color="#4f93e0"/>
+          <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="720 440" dur="9s" repeatCount="indefinite"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <p id="message">Somewhere between magic and dreams, there's you. ❤️</p>
+    <button id="surprise" type="button">One More Surprise ❤️</button>
+    <p id="secret" aria-live="polite">Rajni, you make ordinary moments feel magical.</p>
+  </main>
+
+  <div id="flock" aria-hidden="true"></div>
+  <script>
+/* A butterfly love letter for Rajni */
+(() => {
+  const $ = id => document.getElementById(id);
+  const sky = $('sky'), ctx = sky.getContext('2d'), flock = $('flock'), nameSvg = $('name');
+  const NS = 'http://www.w3.org/2000/svg';
+  const SHADES = ['#ef6aa9', '#a873e0', '#68a6ea', '#ff9ccb', '#c3a2ff'];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  let W, H, time = 0, last = null;
+
+  function resize() {
+    const d = Math.min(devicePixelRatio || 1, 1.5);   // capped for Android speed
+    W = innerWidth; H = innerHeight;
+    sky.width = W * d; sky.height = H * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  addEventListener('resize', resize); resize();
+
+  /* ---------- Letter strokes, written left to right ---------- */
+  const LETTERS = [
+    ['M62 45C64 90 63 135 55 180', 'M42 62C80 30 150 34 145 75C140 110 100 118 66 112C100 120 118 168 158 178'],
+    ['M180 180C205 135 228 80 245 42C258 90 274 140 297 180', 'M205 130C232 116 255 124 275 126'],
+    ['M335 52C360 36 400 38 428 46', 'M390 45C392 90 396 140 379 166C360 192 325 182 326 150'],
+    ['M462 180C466 130 466 90 462 45C495 85 530 140 565 180C560 130 558 85 576 40'],
+    ['M622 50C645 38 675 42 702 45', 'M662 45C658 90 664 135 660 178', 'M620 180C645 170 678 176 704 176']
+  ].map((strokes, i) => strokes.map((d, j) => {
+    const layers = ['halo', 'body', 'shine'].map(cls => {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d); p.setAttribute('class', cls);
+      nameSvg.appendChild(p);
+      return p;
+    });
+    const length = layers[1].getTotalLength();
+    layers.forEach(p => { p.style.strokeDasharray = `${length} ${length + 40}`; p.style.strokeDashoffset = length + 20; });
+    return { layers, length, start: 5 + i * 1.15 + j * (2.2 / strokes.length), span: 2.2 / strokes.length };
+  }));
+
+  // A point on a stroke, converted to screen pixels
+  function onScreen(stroke, distance) {
+    const p = stroke.layers[1].getPointAtLength(distance);
+    const m = stroke.layers[1].getScreenCTM();
+    return { x: p.x * m.a + m.e, y: p.y * m.d + m.f };
+  }
+
+  /* ---------- Butterflies ---------- */
+  let flyers = [];
+  function butterfly(size, color) {
+    const el = document.createElement('div');
+    el.className = 'butterfly';
+    el.style.setProperty('--c', color);
+    el.style.setProperty('--beat', rand(.16, .3).toFixed(2) + 's');
+    const wing = side => `<g class="wing ${side}">
+      <path d="M30 24C22 2 2-2 3 12C4 24 16 29 30 27Z" fill="${color}" stroke="#fff"/>
+      <path d="M30 27C14 26 7 36 13 43C20 49 29 40 30 30Z" fill="${color}" opacity=".75" stroke="#fff"/>
+      <circle cx="12" cy="13" r="3.5" fill="#fff" opacity=".8"/></g>`;
+    el.innerHTML = `<svg viewBox="0 0 60 50">${wing('left')}${wing('right')}
+      <path d="M30 17V39M30 18Q25 8 21 8M30 18Q35 8 39 8" stroke="#5b3a78" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+    el.style.opacity = 0;
+    flock.appendChild(el);
+    return { el, color, size, x: W / 2, y: H / 2, tilt: 0 };
+  }
+
+  // Place a butterfly; it leans gently toward where it is heading
+  function place(b, x, y, scale = 1, opacity = 1) {
+    const lean = Math.max(-35, Math.min(35, (x - b.x) * 6));
+    b.tilt += (lean - b.tilt) * .08;
+    b.x = x; b.y = y;
+    b.el.style.opacity = opacity;
+    b.el.style.transform = `translate3d(${x - 23}px,${y - 20}px,0) rotate(${b.tilt}deg) scale(${b.size * scale})`;
+  }
+
+  /* ---------- Canvas sparkles: dust, trails, hearts, petals, stars ---------- */
+  const bits = [];
+  function spark(type, x, y, color, life, vx = 0, vy = 0, size = 3) {
+    if (bits.length < 420) bits.push({ type, x, y, color, life, max: life, vx, vy, size, spin: rand(0, 6) });
+  }
+  const glowSprite = {};
+  function glow(color) {
+    if (!glowSprite[color]) {
+      const c = glowSprite[color] = document.createElement('canvas');
+      c.width = c.height = 32;
+      const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      r.addColorStop(0, '#fff'); r.addColorStop(.3, color); r.addColorStop(1, color + '00');
+      g.fillStyle = r; g.fillRect(0, 0, 32, 32);
+    }
+    return glowSprite[color];
+  }
+  function drawBits(dt) {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const p = bits[i];
+      p.life -= dt;
+      if (p.life <= 0) { bits.splice(i, 1); continue; }
+      p.x += (p.vx + Math.sin(time + p.spin) * 8) * dt; p.y += p.vy * dt;
+      const age = 1 - p.life / p.max;
+      ctx.globalAlpha = Math.min(1, age * 6, (1 - age) * 2);
+      if (p.type === 'dot') ctx.drawImage(glow(p.color), p.x - p.size * 2, p.y - p.size * 2, p.size * 4, p.size * 4);
+      else if (p.type === 'heart') {
+        ctx.fillStyle = p.color; ctx.font = `${p.size * 5}px serif`; ctx.fillText('♥', p.x, p.y);
+      } else if (p.type === 'petal') {
+        ctx.fillStyle = p.color; ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.size * 2, p.size, p.spin + time, 0, 7); ctx.fill();
+      } else {                                          // four-point star
+        const s = p.size * (1.5 + Math.sin(time * 4 + p.spin) * .5);
+        ctx.fillStyle = p.color; ctx.beginPath();
+        ctx.moveTo(p.x, p.y - s * 2);
+        [[s * 2, 0], [0, s * 2], [-s * 2, 0], [0, -s * 2]].forEach(([dx, dy]) => ctx.quadraticCurveTo(p.x, p.y, p.x + dx, p.y + dy));
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- Cast ---------- */
+  const hero = butterfly(1.1, SHADES[0]);
+  const writers = LETTERS.map((_, i) => butterfly(.8, SHADES[i]));
+  const dancers = Array.from({ length: Math.min(14, Math.round(W / 60) + 6) }, (_, i) => Object.assign(
+    butterfly(rand(.4, .95), SHADES[i % 5]),
+    { from: i * 2.4, delay: 2.4 + i * .18, speed: rand(.35, .65) * (i % 2 ? 1 : -1), phase: rand(0, 6), perch: LETTERS[i % 5][0] }
+  ));
+
+  function animateCast() {
+    // 1. A tiny butterfly appears in the centre, then settles above the name
+    const box = nameSvg.getBoundingClientRect();
+    const up = ease((time - 3.5) / 3);
+    place(hero, W / 2 + Math.sin(time * 1.3) * 18 + up * box.width * .18,
+      H / 2 + Math.sin(time * 2.1) * 10 - up * (H / 2 - box.top + 30),
+      .25 + .85 * ease(time / 2.5), ease(time));
+
+    // 2. One writer per letter flies in and draws it with a glowing trail
+    LETTERS.forEach((strokes, i) => {
+      const b = writers[i], first = strokes[0], end = strokes[strokes.length - 1];
+      let target = null;
+      strokes.forEach(s => {
+        const t = Math.max(0, Math.min(1, (time - s.start) / s.span));
+        s.layers.forEach(p => p.style.strokeDashoffset = (s.length + 20) * (1 - t));
+        if (t > 0 && t < 1) target = onScreen(s, s.length * t);
+      });
+      const arrive = ease((time - first.start + 2) / 2);
+      const leave = ease((time - end.start - end.span) / 2.5);
+      if (time < first.start) {                         // curved flight in
+        const goal = onScreen(first, 0), side = i % 2 ? W + 60 : -60;
+        place(b, side + (goal.x - side) * arrive,
+          (i < 2 ? H * .15 : H * .85) * (1 - arrive) + goal.y * arrive + Math.sin(arrive * Math.PI) * -90,
+          1, arrive > 0 ? 1 : 0);
+      } else if (target) {
+        place(b, b.x + (target.x - b.x) * .35, b.y + (target.y - b.y) * .35);
+        for (let k = 0; k < 2; k++) spark('dot', target.x + rand(-6, 6), target.y + rand(-6, 6), b.color, rand(.7, 1.5), rand(-15, 15), rand(-20, 15), rand(2, 4));
+      } else {                                          // drift up and away
+        const p = onScreen(end, end.length);
+        const gx = p.x + Math.sin(time * .7 + i) * 40 * leave, gy = p.y - leave * (p.y - box.top + 20 + i % 2 * 25);
+        place(b, b.x + (gx - b.x) * .06, b.y + (gy - b.y) * .06);
+      }
+    });
+
+    // 3. Others circle on wide curves; a few take turns resting on the letters
+    dancers.forEach((b, i) => {
+      const inT = ease((time - b.delay) / 3);
+      const a = b.from + time * b.speed;
+      const radius = 1 + (1 - inT) * 2.5;
+      let x = W / 2 + Math.cos(a) * W * (.34 + (i % 3) * .05) * radius;
+      let y = H / 2 + Math.sin(a * 1.3 + b.phase) * H * .36 * radius;
+      let scale = 1;
+      const cycle = (time + i * 2.3) % 12;
+      if (time > 11 && i < 5) {                         // land, rest, take off
+        const rest = ease(cycle / 2) * (1 - ease((cycle - 5) / 2));
+        const p = onScreen(b.perch, b.perch.length * .15);
+        x += (p.x - x) * rest; y += (p.y - 8 - y) * rest; scale = 1 - rest * .35;
+      }
+      place(b, x, y, scale, inT);
+      if (i % 3 === 0 && inT > 0 && Math.random() < .25) spark('dot', x, y, b.color, 1, 0, 12, 2);
+    });
+  }
+
+  /* ---------- Surprise explosion ---------- */
+  function explode() {
+    flyers.forEach(f => f.b.el.remove());               // never pile up
+    const count = W < 600 ? 28 : 44;
+    flyers = Array.from({ length: count }, (_, i) => ({
+      b: butterfly(rand(.45, 1.15), SHADES[i % 5]), born: time + i * .025, life: rand(5, 7.5),
+      angle: i / count * Math.PI * 2, reach: rand(.45, 1), curl: rand(.6, 1.8) * (i % 2 ? 1 : -1)
+    }));
+    for (let i = 0; i < 110; i++) {
+      const a = rand(0, 7), v = rand(40, 260);
+      spark(i % 4 ? 'dot' : 'heart', W / 2, H / 2, SHADES[i % 5], rand(1.5, 3.5), Math.cos(a) * v, Math.sin(a) * v, rand(2, 5));
+    }
+    $('secret').classList.add('show');
+    nameSvg.classList.remove('bloom'); void nameSvg.getBoundingClientRect(); nameSvg.classList.add('bloom');
+  }
+  function animateFlyers() {
+    flyers = flyers.filter(f => {
+      const t = (time - f.born) / f.life;
+      if (t > 1) { f.b.el.remove(); return false; }
+      if (t < 0) return true;
+      const out = 1 - Math.pow(1 - t, 3), a = f.angle + t * f.curl * 2;
+      place(f.b, W / 2 + Math.cos(a) * out * W * .55 * f.reach,
+        H / 2 + Math.sin(a) * out * H * .52 * f.reach, 1, Math.min(1, t * 8, (1 - t) * 4));
+      return true;
+    });
+  }
+  $('surprise').addEventListener('click', explode);
+
+  /* ---------- Main loop and timeline ---------- */
+  const cues = [
+    [10.8, () => nameSvg.classList.add('bloom')],
+    [12, () => $('message').classList.add('show')],
+    [13.5, () => $('surprise').classList.add('show')]
+  ];
+  let ambient = 0, romance = 0;
+  function frame(now) {
+    const dt = last === null ? 0 : Math.min(.05, (now - last) / 1000);  // no jumps after tab switches
+    last = now; time += dt;
+    while (cues.length && time >= cues[0][0]) cues.shift()[1]();
+
+    if ((ambient += dt) > .12) {                        // floating background light
+      ambient = 0;
+      spark('dot', rand(0, W), rand(H * .2, H), SHADES[Math.random() * 5 | 0], rand(3, 7), 0, rand(-18, -5), rand(1.5, 4));
+    }
+    if (time > 11.5 && (romance += dt) > .3) {          // hearts, petals, stars
+      romance = 0;
+      spark('heart', rand(0, W), H + 10, SHADES[0], rand(6, 9), 0, -rand(40, 70), rand(3, 5));
+      spark('petal', rand(0, W), -10, Math.random() < .5 ? '#ffb3d4' : '#d3bcff', 9, rand(-10, 25), H / 9, rand(3, 6));
+      spark('star', rand(0, W), rand(0, H), '#b48be8', rand(1.5, 3), 0, 0, rand(2, 3.5));
+    }
+    animateCast(); animateFlyers(); drawBits(dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
